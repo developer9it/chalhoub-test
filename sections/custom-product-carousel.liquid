@@ -1,0 +1,270 @@
+{{ 'component-price.css' | asset_url | stylesheet_tag }}
+{{ 'custom-product-carousel.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'custom-product-carousel.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  assign products_to_display = 0
+  if section.settings.collection != blank
+    assign products_to_display = section.settings.collection.all_products_count
+    if products_to_display > section.settings.products_to_show
+      assign products_to_display = section.settings.products_to_show
+    endif
+  endif
+-%}
+
+<custom-product-carousel
+  class="custom-product-carousel color-{{ section.settings.color_scheme }} gradient"
+  data-money-format="{{ shop.money_format | escape }}"
+  data-cart-error="{{ 'sections.cart.cart_error' | t | escape }}"
+  data-cart-count-label="{{ 'sections.header.cart_count' | t: count: '__COUNT__' | escape }}"
+  data-cart-refresh-error="Product added, but the latest cart total could not be loaded."
+  data-cart-update-error="Product added, but another cart component could not be refreshed."
+  style="
+    --custom-product-carousel-columns: {{ section.settings.columns_desktop }};
+    --custom-product-carousel-padding-top: {{ section.settings.padding_top }}px;
+    --custom-product-carousel-padding-bottom: {{ section.settings.padding_bottom }}px;
+  "
+>
+  <section class="custom-product-carousel__inner">
+    <div class="custom-product-carousel__header page-width">
+      {%- if section.settings.title != blank -%}
+        <h2
+          id="CustomProductCarouselTitle-{{ section.id }}"
+          class="custom-product-carousel__title title inline-richtext {{ section.settings.heading_size }}"
+        >
+          {{ section.settings.title }}
+        </h2>
+      {%- endif -%}
+      {%- if section.settings.show_view_all and section.settings.collection != blank -%}
+        <a class="custom-product-carousel__view-all" href="{{ section.settings.collection.url }}">
+          VIEW ALL
+        </a>
+      {%- endif -%}
+    </div>
+
+    <slider-component class="custom-product-carousel__slider page-width">
+      <ul
+        id="Slider-{{ section.id }}"
+        class="custom-product-carousel__track slider slider--tablet slider--desktop"
+        role="list"
+        aria-label="{{ section.settings.collection.title | default: 'Products' | escape }}"
+      >
+        {%- if section.settings.collection != blank and products_to_display > 0 -%}
+          {%- for product in section.settings.collection.products limit: section.settings.products_to_show -%}
+            <li
+              id="Slide-{{ section.id }}-{{ forloop.index }}"
+              class="custom-product-carousel__slide slider__slide"
+            >
+              {%- liquid
+                assign lazy_load = false
+                if forloop.index > 1
+                  assign lazy_load = true
+                endif
+              -%}
+              {% render 'custom-product-carousel-card',
+                card_product: product,
+                section_id: section.id,
+                lazy_load: lazy_load,
+                columns_desktop: section.settings.columns_desktop
+              %}
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for i in (1..4) -%}
+            <li class="custom-product-carousel__slide">
+              <div class="custom-product-carousel__card">
+                <div class="custom-product-carousel__image custom-product-carousel__image--placeholder">
+                  {{ 'product-apparel-' | append: i | placeholder_svg_tag: 'placeholder-svg' }}
+                </div>
+                <div class="custom-product-carousel__information">
+                  <h3 class="custom-product-carousel__product-title">{{ 'onboarding.product_title' | t }}</h3>
+                  {% render 'price', placeholder: true %}
+                </div>
+              </div>
+            </li>
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+
+      {%- if products_to_display > 1 -%}
+        <div class="custom-product-carousel__arrows slider-buttons">
+          <button
+            type="button"
+            class="slider-button slider-button--prev"
+            name="previous"
+            aria-label="{{ 'general.slider.previous_slide' | t }}"
+            aria-controls="Slider-{{ section.id }}"
+          >
+            <span class="svg-wrapper">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+          </button>
+          <button
+            type="button"
+            class="slider-button slider-button--next"
+            name="next"
+            aria-label="{{ 'general.slider.next_slide' | t }}"
+            aria-controls="Slider-{{ section.id }}"
+          >
+            <span class="svg-wrapper">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+          </button>
+        </div>
+      {%- endif -%}
+    </slider-component>
+
+    {%- if products_to_display > 1 -%}
+      <div class="custom-product-carousel__dots page-width" role="group" aria-label="Carousel pagination">
+        {%- for i in (1..products_to_display) -%}
+          <button
+            type="button"
+            class="custom-product-carousel__dot{% if forloop.first %} is-active{% endif %}"
+            data-carousel-dot
+            data-slide-index="{{ forloop.index0 }}"
+            aria-label="Go to slide {{ forloop.index }}"
+            {% if forloop.first %}
+              aria-current="true"
+            {% endif %}
+          >
+            <span class="visually-hidden">{{ forloop.index }}</span>
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    <dialog
+      class="custom-product-carousel__dialog"
+      data-carousel-dialog
+      aria-labelledby="CustomProductCarouselDialogTitle-{{ section.id }}"
+    >
+      <div class="custom-product-carousel__dialog-content">
+        <p
+          class="custom-product-carousel__dialog-heading"
+          id="CustomProductCarouselDialogTitle-{{ section.id }}"
+          data-added-message
+        >
+        </p>
+
+        <div class="custom-product-carousel__added-product">
+          <div class="custom-product-carousel__dialog-image" data-added-image-wrap hidden>
+            <img data-added-image width="120" height="120" alt="">
+          </div>
+          <div class="custom-product-carousel__added-information">
+            <h3 class="custom-product-carousel__added-title" data-added-title></h3>
+            <p class="custom-product-carousel__added-variant" data-added-variant hidden></p>
+            <p class="custom-product-carousel__added-price" data-added-price></p>
+          </div>
+        </div>
+
+        <p class="custom-product-carousel__dialog-status" data-dialog-status role="status" aria-live="polite"></p>
+
+        <div class="custom-product-carousel__cart-summary">
+          <p>
+            <span>Cart count</span>
+            <strong data-cart-count>—</strong>
+          </p>
+          <p>
+            <span>Cart total</span>
+            <strong data-cart-total>—</strong>
+          </p>
+        </div>
+
+        <div class="custom-product-carousel__dialog-actions">
+          <button type="button" class="button button--secondary" data-dialog-close>
+            Continue Shopping
+          </button>
+          <a href="{{ routes.cart_url }}" class="button button--primary">
+            Go To Cart
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <p class="custom-product-carousel__error" data-carousel-error role="alert" hidden></p>
+  </section>
+</custom-product-carousel>
+
+{% schema %}
+{
+  "name": "Custom product carousel",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 8,
+      "label": "Products to show"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "title",
+      "default": "New Arrivals",
+      "label": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "heading_size",
+      "label": "Heading size",
+      "options": [
+        { "value": "h2", "label": "Small" },
+        { "value": "h1", "label": "Medium" },
+        { "value": "h0", "label": "Large" }
+      ],
+      "default": "h1"
+    },
+    {
+      "type": "select",
+      "id": "columns_desktop",
+      "label": "Products per row on desktop",
+      "options": [
+        { "value": "3", "label": "3" },
+        { "value": "4", "label": "4" }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "Show view all link",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 36
+    }
+  ],
+  "presets": [
+    {
+      "name": "Custom product carousel"
+    }
+  ]
+}
+{% endschema %}

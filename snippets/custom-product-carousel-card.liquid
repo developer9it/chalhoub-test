@@ -1,0 +1,66 @@
+{%- liquid
+  assign product_variant = card_product.selected_or_first_available_variant
+  assign featured_image = card_product.featured_image
+-%}
+
+<article class="custom-product-carousel__card">
+  <a class="custom-product-carousel__image" href="{{ card_product.url }}">
+    {%- if featured_image != blank -%}
+      <img
+        src="{{ featured_image | image_url: width: 720 }}"
+        srcset="
+          {{ featured_image | image_url: width: 360 }} 360w,
+          {{ featured_image | image_url: width: 533 }} 533w,
+          {{ featured_image | image_url: width: 720 }} 720w
+        "
+        sizes="(min-width: 990px) calc((100vw - 12rem) / {{ columns_desktop }}), (min-width: 750px) 45vw, 82vw"
+        alt="{{ featured_image.alt | default: card_product.title | escape }}"
+        width="{{ featured_image.width }}"
+        height="{{ featured_image.height }}"
+        {% if lazy_load %}
+          loading="lazy"
+        {% else %}
+          loading="eager"
+          fetchpriority="high"
+        {% endif %}
+      >
+    {%- else -%}
+      {{ 'product-apparel-1' | placeholder_svg_tag: 'placeholder-svg' }}
+    {%- endif -%}
+  </a>
+
+  <div class="custom-product-carousel__information">
+    <h3 class="custom-product-carousel__product-title">
+      <a href="{{ card_product.url }}">{{ card_product.title | escape }}</a>
+    </h3>
+    {% render 'price', product: card_product, show_badges: false, show_compare_at_price: true %}
+  </div>
+
+  <div class="custom-product-carousel__cta">
+    {%- if card_product.variants.size > 1 -%}
+      <a class="button button--secondary custom-product-carousel__button" href="{{ card_product.url }}">
+        SELECT OPTIONS
+      </a>
+    {%- elsif card_product.available -%}
+      <form
+        action="{{ routes.cart_add_url }}"
+        method="post"
+        class="custom-product-carousel__form"
+        data-carousel-add-form
+        data-product-title="{{ card_product.title | escape }}"
+        data-product-image="{% if featured_image != blank %}{{ featured_image | image_url: width: 720 | escape }}{% endif %}"
+        data-product-price="{{ product_variant.price }}"
+      >
+        <input type="hidden" name="id" value="{{ product_variant.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="button button--primary custom-product-carousel__button">
+          {{ 'products.product.add_to_cart' | t }}
+        </button>
+      </form>
+    {%- else -%}
+      <button type="button" class="button button--secondary custom-product-carousel__button" disabled>
+        {{ 'products.product.sold_out' | t }}
+      </button>
+    {%- endif -%}
+  </div>
+</article>
